@@ -42,8 +42,8 @@ import java.util.stream.Stream;
 @Slf4j
 class StatHelper {
 
-    private static final Pattern BROKER_URI_SPLIT_PATTERN = Pattern.compile("\\s*,\\s*");
-    private static final Pattern HOST_EXTRACTION_PATTERN = Pattern.compile(".*?//(.*?)[:?/].*");
+    private static final Pattern BROKER_URI_SPLIT_PATTERN = Pattern.compile(",");
+    private static final Pattern HOST_EXTRACTION_PATTERN = Pattern.compile("//([^:?/]*)[:?/]");
     private static final String JOLOKIA_API_PATH = "/api/jolokia/";
     private static final String READ_DESTINATION_STATS =
             "read/org.apache.activemq:type=Broker,brokerName=*,destinationType=*,destinationName=";
@@ -116,6 +116,7 @@ class StatHelper {
     @VisibleForTesting
     static List<String> buildJolokiaUrls(String brokerUri, String uriScheme, int port) {
         return Stream.of(BROKER_URI_SPLIT_PATTERN.split(brokerUri))
+                .map(String::strip)
                 .map(StatHelper::matchingHostOrNull)
                 .filter(Objects::nonNull)
                 .map(hostname -> buildJolokiaUrl(uriScheme, hostname, port))
@@ -124,10 +125,7 @@ class StatHelper {
 
     private static String matchingHostOrNull(String url) {
         var matcher = HOST_EXTRACTION_PATTERN.matcher(url);
-        if (matcher.matches()) {
-            return matcher.group(1);
-        }
-        return null;
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     private static String buildJolokiaUrl(String scheme, String hostname, int port) {

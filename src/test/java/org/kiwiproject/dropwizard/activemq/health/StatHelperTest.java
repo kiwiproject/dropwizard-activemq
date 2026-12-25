@@ -184,6 +184,53 @@ class StatHelperTest {
         assertThat(jolokiaUrls).isEqualTo(expectedJolokiaUrls);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "tcp://host1:61616 ,tcp://host2:61616",
+            "tcp://host1:61616, tcp://host2:61616",
+            "tcp://host1:61616  ,  tcp://host2:61616",
+            "  tcp://host1:61616,tcp://host2:61616  ",
+            "tcp://host1:61616\t,\ttcp://host2:61616",
+            "tcp://host1:61616,\n tcp://host2:61616\n",
+            "tcp://host1:61616,,tcp://host2:61616,",
+            "tcp://host1:61616, ,tcp://host2:61616"
+    })
+    void shouldBuildJolokiaUrls_IgnoringWhitespaceAndEmptyEntries(String brokerUri) {
+        var jolokiaUrls = StatHelper.buildJolokiaUrls(brokerUri, "http", 8011);
+
+        assertThat(jolokiaUrls).containsExactly(BASE_HTTP_URL_1, BASE_HTTP_URL_2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "tcp://host1:61616",
+            "tcp://host1?randomize=false",
+            "tcp://host1/",
+            "http://host1/api//jolokia",
+            "http://host1:8161/redirect?url=http://host2:8161/",
+            "static:(tcp://host1:61616)"
+    })
+    void shouldBuildJolokiaUrl_UsingHostUpToFirstDelimiter(String brokerUri) {
+        var jolokiaUrls = StatHelper.buildJolokiaUrls(brokerUri, "http", 8011);
+
+        assertThat(jolokiaUrls).containsExactly(BASE_HTTP_URL_1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "host1",
+            "host1:61616",
+            "tcp:/host1:61616",
+            "tcp://host1",
+            "//"
+    })
+    void shouldSkipUrisHavingNoExtractableHost(String brokerUri) {
+        assertThat(StatHelper.buildJolokiaUrls(brokerUri, "http", 8011)).isEmpty();
+
+        var combinedUri = brokerUri + ",tcp://host2:61616";
+        assertThat(StatHelper.buildJolokiaUrls(combinedUri, "http", 8011)).containsExactly(BASE_HTTP_URL_2);
+    }
+
     @Nested
     class CircularUrls {
 
