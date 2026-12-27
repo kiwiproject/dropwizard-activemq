@@ -2,7 +2,7 @@ name: CodeQL
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "ci/shared-codeql-workflow" ]  # temporary, to get a full scan
   pull_request:
     branches: [ "main" ]
     types: [ opened, synchronize, reopened ]
